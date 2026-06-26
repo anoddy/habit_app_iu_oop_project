@@ -33,10 +33,11 @@ class TestSeedUserHabits:
         seed_user_habits(db, user.user_id or 0)
         habits = db.get_habits_by_user(user.user_id or 0)
         names = {h.name for h in habits}
-        assert "Cold Shower" in names
-        assert "Gym" in names
-        assert "Chips" in names
-        assert "Red Light" in names
+        assert "Morning Meditation" in names
+        assert "Morning Stretches" in names
+        assert "Sauna" in names
+        assert "Alcohol" in names
+        assert "Kebab Teller" in names
 
     def test_idempotent_safe_to_call_twice(self, db: SQLiteStorage) -> None:
         user = db.create_user(__import__("habit_tracker.models.user", fromlist=["User"]).User.create("u", "p"))
@@ -67,10 +68,10 @@ class TestSeedUserHabits:
         habits = db.get_habits_by_user(user.user_id or 0)
         by_name = {h.name: h for h in habits}
         from habit_tracker.models.habit import HabitType, Periodicity
-        assert by_name["Cold Shower"].category == "Morning Routine"
-        assert by_name["Gym"].periodicity == Periodicity.WEEKLY
-        assert by_name["Chips"].habit_type == HabitType.BAD
-        assert by_name["Red Light"].category == "Night Routine"
+        assert by_name["Morning Meditation"].category == "Good Habits"
+        assert by_name["Sauna"].periodicity == Periodicity.WEEKLY
+        assert by_name["Alcohol"].habit_type == HabitType.BAD
+        assert by_name["Kebab Teller"].periodicity == Periodicity.WEEKLY
 
 
 class TestSeedDatabase:

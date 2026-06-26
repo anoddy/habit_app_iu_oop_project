@@ -200,3 +200,29 @@ class AnalyticsDashboard:
             table.add_row(habit.name, f"[red]{pct}%[/red]")
 
         self._console.print(table)
+
+    def show_habits_by_periodicity(self, periodicity: Periodicity) -> None:
+        """Display all habits matching the given periodicity."""
+        all_habits = self._manager.get_habits()
+        matching = filter_by_periodicity(all_habits, periodicity)
+        if not matching:
+            self._console.print(
+                f"[yellow]No {periodicity.value} habits found.[/yellow]"
+            )
+            return
+
+        table = Table(title=f"{periodicity.value.capitalize()} Habits", show_lines=True)
+        table.add_column("#", style="dim", width=4)
+        table.add_column("Name", style="bold")
+        table.add_column("Type")
+        table.add_column("Category")
+
+        for habit in matching:
+            colour = _TYPE_COLOUR[habit.habit_type]
+            table.add_row(
+                str(habit.habit_id),
+                f"[{colour}]{habit.name}[/{colour}]",
+                habit.habit_type.value,
+                habit.category,
+        )
+        self._console.print(table)

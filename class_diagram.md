@@ -6,8 +6,6 @@
 
 ```mermaid
 classDiagram
-    %% ─── Enumerations ───────────────────────────────────────────────────────
-
     class HabitType {
         <<enumeration>>
         GOOD
@@ -19,8 +17,6 @@ classDiagram
         DAILY
         WEEKLY
     }
-
-    %% ─── Domain Models ──────────────────────────────────────────────────────
 
     class User {
         +int user_id
@@ -55,8 +51,6 @@ classDiagram
         +create(habit_id, count, note, logged_at)$ HabitEvent
     }
 
-    %% ─── Storage Layer ──────────────────────────────────────────────────────
-
     class AbstractStorage {
         <<abstract>>
         +create_user(user) User
@@ -78,8 +72,6 @@ classDiagram
         +__init__(db_path) None
         +close() None
     }
-
-    %% ─── Service Layer ──────────────────────────────────────────────────────
 
     class UserService {
         -AbstractStorage _storage
@@ -118,8 +110,6 @@ classDiagram
         +get_streak_celebrations() list~str~
     }
 
-    %% ─── Analytics Module (functional) ─────────────────────────────────────
-
     class analytics {
         <<module>>
         +pipe(*funcs) Callable
@@ -133,8 +123,6 @@ classDiagram
         +calculate_completion_rate(habit, events, since, until) float
         +get_struggling_habits(habits, events_by_habit, since, until, threshold) list
     }
-
-    %% ─── UI Layer ───────────────────────────────────────────────────────────
 
     class AnalyticsDashboard {
         -HabitManager _manager
@@ -161,8 +149,6 @@ classDiagram
         +run() None
     }
 
-    %% ─── Configuration ──────────────────────────────────────────────────────
-
     class Config {
         <<dataclass>>
         +str log_level
@@ -173,31 +159,23 @@ classDiagram
         +str app_version
     }
 
-    %% ─── Relationships ──────────────────────────────────────────────────────
-
-    User "1" --> "0..*" Habit          : owns
-    Habit "1" --> "0..*" HabitEvent    : records
-
-    Habit ..> HabitType                : uses
-    Habit ..> Periodicity              : uses
-
-    SQLiteStorage --|> AbstractStorage  : implements
-
-    UserService    o--> AbstractStorage : injected
-    HabitManager   o--> AbstractStorage : injected
+    User "1" --> "0..*" Habit : owns
+    Habit "1" --> "0..*" HabitEvent : records
+    Habit ..> HabitType : uses
+    Habit ..> Periodicity : uses
+    SQLiteStorage --|> AbstractStorage : implements
+    UserService o--> AbstractStorage : injected
+    HabitManager o--> AbstractStorage : injected
     ReminderService o--> AbstractStorage : injected
-
-    HabitManager ..> analytics         : delegates to
-    ReminderService ..> analytics      : delegates to
-
+    HabitManager ..> analytics : delegates to
+    ReminderService ..> analytics : delegates to
     AnalyticsDashboard o--> HabitManager : injected
-
-    HabitAppUI o--> Config             : injected
-    HabitAppUI o--> AbstractStorage    : injected
-    HabitAppUI --> UserService         : creates
-    HabitAppUI --> HabitManager        : creates on login
-    HabitAppUI --> ReminderService     : creates on login
-    HabitAppUI --> AnalyticsDashboard  : creates on login
+    HabitAppUI o--> Config : injected
+    HabitAppUI o--> AbstractStorage : injected
+    HabitAppUI --> UserService : creates
+    HabitAppUI --> HabitManager : creates on login
+    HabitAppUI --> ReminderService : creates on login
+    HabitAppUI --> AnalyticsDashboard : creates on login
 ```
 
 ---
@@ -210,31 +188,31 @@ flowchart TD
 
     subgraph BOOT["Bootstrap"]
         B1[load_config] --> B2[setup_logging]
-        B2 --> B3[SQLiteStorage init\nCreate tables if missing]
-        B3 --> B4[seed_database\nCreate demo user +\n30 habits + 4-week data]
+        B2 --> B3[SQLiteStorage init<br>Create tables if missing]
+        B3 --> B4[seed_database<br>Create demo user +<br>5 habits + 4-week data]
     end
 
     BOOT --> AUTH
 
     subgraph AUTH["Authentication Loop"]
-        A1{Welcome Menu} --> |"[1] Login"| A2[Enter username\n& password]
-        A1 --> |"[2] Register"| A3[Enter username\n& password]
+        A1{Welcome Menu} --> |"[1] Login"| A2[Enter username<br>& password]
+        A1 --> |"[2] Register"| A3[Enter username<br>& password]
         A1 --> |"[0] Quit"| EXIT([Exit])
 
-        A2 --> A4{Credentials\nvalid?}
+        A2 --> A4{Credentials<br>valid?}
         A4 --> |Yes| SESSION
         A4 --> |No| A5[Show error] --> A1
 
-        A3 --> A6{Username\navailable?}
+        A3 --> A6{Username<br>available?}
         A6 --> |No| A7[Show error] --> A1
-        A6 --> |Yes| A8[Create user\nhash password]
-        A8 --> A9[seed_user_habits\n30 default habits]
+        A6 --> |Yes| A8[Create user<br>hash password]
+        A8 --> A9[seed_user_habits<br>5 default habits]
         A9 --> SESSION
     end
 
     subgraph SESSION["Session Init"]
-        S1[Create HabitManager\nfor user_id]
-        S2[Create ReminderService\nfor user_id]
+        S1[Create HabitManager<br>for user_id]
+        S2[Create ReminderService<br>for user_id]
         S3[Create AnalyticsDashboard]
         S1 --> S2 --> S3
     end
@@ -242,8 +220,10 @@ flowchart TD
     SESSION --> REMINDERS
 
     subgraph REMINDERS["Show Reminders"]
-        R1[Daily habits not\ndone yet]
-        R2[Streak milestone\ncelebrations]
+        R1[Daily habits not<br>done yet]
+        R2[Missed-habit<br>alerts]
+        R3[Streak milestone<br>celebrations]
+        R1 --> R2 --> R3
     end
 
     REMINDERS --> MENU
@@ -251,30 +231,27 @@ flowchart TD
     subgraph MENU["Main Menu Loop"]
         M0{Main Menu} --> |"[1] View habits"| V1
         M0 --> |"[2] Check off habit"| C1
-        M0 --> |"[3] Log bad habit count"| L1
-        M0 --> |"[4] Add habit"| AD1
-        M0 --> |"[5] Edit habit"| ED1
-        M0 --> |"[6] Delete habit"| DEL1
-        M0 --> |"[7] Analytics"| AN1
+        M0 --> |"[3] Add habit"| AD1
+        M0 --> |"[4] Edit habit"| ED1
+        M0 --> |"[5] Delete habit"| DEL1
+        M0 --> |"[6] Analytics"| AN1
         M0 --> |"[0] Logout"| LOGOUT
 
-        V1["Show habits table\nwith current streaks"] --> M0
+        V1["Show habits table<br>with current streaks"] --> M0
 
-        C1["Select habit\nOptional note"] --> C2[check_off\nhalf count=1] --> M0
+        C1["Select habit<br>Optional note"] --> C2[check_off<br>Log one occurrence] --> M0
 
-        L1["Select habit\nEnter count\nOptional note"] --> L2[check_off\ncount=N] --> M0
-
-        AD1["Enter name,\ntype, periodicity,\ncategory, target"] --> AD2{Name already\nexists?}
+        AD1["Enter name,<br>type, periodicity,<br>category, target"] --> AD2{Name already<br>exists?}
         AD2 --> |Yes| AD3[Show error] --> M0
-        AD2 --> |No| AD4[create_habit\nPersist to DB] --> M0
+        AD2 --> |No| AD4[create_habit<br>Persist to DB] --> M0
 
-        ED1["Select habit\nEnter new field\nvalues"] --> ED2{Name\nconflict?}
+        ED1["Select habit<br>Enter new field<br>values"] --> ED2{Name<br>conflict?}
         ED2 --> |Yes| ED3[Show error] --> M0
-        ED2 --> |No| ED4[edit_habit\nUpdate DB] --> M0
+        ED2 --> |No| ED4[edit_habit<br>Update DB] --> M0
 
-        DEL1["Select habit\nConfirm deletion"] --> DEL2{Confirmed?}
+        DEL1["Select habit<br>Confirm deletion"] --> DEL2{Confirmed?}
         DEL2 --> |No| M0
-        DEL2 --> |Yes| DEL3[delete_habit\nSoft delete] --> M0
+        DEL2 --> |Yes| DEL3[delete_habit<br>Soft delete] --> M0
 
         AN1 --> ANALYTICS
     end
@@ -287,19 +264,18 @@ flowchart TD
         AN0 --> |"[5] Monthly summary"| AN_M
         AN0 --> |"[0] Back"| M0
 
-        AN_S["calculate_streak\ncalculate_longest_streak\nfor all habits"] --> AN0
-        AN_C["calculate_completion_rate\nlast 28 days per habit"] --> AN0
-        AN_G["summarise_good_vs_bad\ntotal completions"] --> AN0
-        AN_ST["get_struggling_habits\n<50% completion"] --> AN0
-        AN_M["get_monthly_counts\nfor selected habit"] --> AN0
+        AN_S["calculate_streak<br>calculate_longest_streak<br>for all habits"] --> AN0
+        AN_C["calculate_completion_rate<br>last 28 days per habit"] --> AN0
+        AN_G["summarise_good_vs_bad<br>total completions"] --> AN0
+        AN_ST["get_struggling_habits<br>under 50% completion"] --> AN0
+        AN_M["get_monthly_counts<br>for selected habit"] --> AN0
     end
 
     LOGOUT --> AGAIN{Login again?}
     AGAIN --> |Yes| AUTH
     AGAIN --> |No| EXIT
 
-    %% Styling
-    classDef startend fill:#4a9eff,stroke:#2563eb,color:#fff,rx:20
+    classDef startend fill:#4a9eff,stroke:#2563eb,color:#fff
     classDef decision fill:#fbbf24,stroke:#d97706,color:#000
     classDef action fill:#d1fae5,stroke:#10b981,color:#000
     classDef error fill:#fee2e2,stroke:#ef4444,color:#000

@@ -1,6 +1,6 @@
 # Habit Tracker
 
-A Python 3.13 CLI habit-tracking application built with OOP, functional analytics, SQLite persistence, and Rich terminal output.
+A Python 3.14 CLI habit-tracking application built with OOP, functional analytics, SQLite persistence, and Rich terminal output.
 
 ---
 
@@ -9,7 +9,7 @@ A Python 3.13 CLI habit-tracking application built with OOP, functional analytic
 - **Multi-user** — each account sees only its own habits
 - **Daily & weekly habits** — correct streak logic for each periodicity
 - **Good / bad habit classification** with per-category organisation
-- **Functional analytics** — pure functions: streaks, completion rates, monthly counts, good-vs-bad summaries
+- **Functional analytics** — pure functions: streaks, completion rates, monthly counts, good-vs-bad summaries, and filtering habits by periodicity
 - **Rich CLI** — coloured tables, progress bars, panels
 - **Reminders** — daily nudges, missed-habit alerts, streak celebrations
 - **Persistent SQLite storage** — data survives restarts
@@ -60,7 +60,8 @@ habit_app/
     ├── test_habit_manager.py
     ├── test_analytics.py
     ├── test_dashboard.py
-    └── test_reminder_service.py
+    ├── test_reminder_service.py
+    └── test_seed.py
 ```
 
 ---
@@ -77,9 +78,9 @@ cd habit_app
 ### 2 — Create and activate a virtual environment
 
 ```bash
-python3 -m venv venv
-source venv/bin/activate        # Linux / macOS
-# venv\Scripts\activate         # Windows
+python -m venv venv
+venv\Scripts\Activate.ps1        # Windows (PowerShell)
+# source venv/bin/activate       # Linux / macOS
 ```
 
 ### 3 — Install dependencies
@@ -127,12 +128,11 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-Coverage is enforced at **80 %** (configured in `pyproject.toml`).  
+Coverage is enforced at **80 %** (configured in `pyproject.toml`).
 To view a full HTML report:
 
 ```bash
 pytest --cov-report=html
-open htmlcov/index.html
 ```
 
 ### Type checking
@@ -172,19 +172,19 @@ The `-v` flag persists the database between container runs.
 
 Predefined habits seeded for the demo user:
 
-| Name              | Type | Periodicity | Category        |
-|-------------------|------|-------------|-----------------|
-| Cold Shower       | good | daily       | Morning Routine |
-| Morning Sunlight  | good | daily       | Morning Routine |
-| Meditation        | good | daily       | Good Habits     |
-| Data Science      | good | daily       | Good Habits     |
-| Gym               | good | weekly      | Good Habits     |
+| Name               | Type | Periodicity | Category    |
+|--------------------|------|-------------|-------------|
+| Morning Meditation | good | daily       | Good Habits |
+| Morning Stretches  | good | daily       | Good Habits |
+| Sauna              | good | weekly      | Good Habits |
+| Alcohol            | bad  | daily       | Bad Habits  |
+| Kebab Teller       | bad  | weekly      | Bad Habits  |
 
 ---
 
 ## Architecture
 
-See [`class_diagram.md`](class_diagram.md) for a full text-based class diagram.
+See [`class_diagram.md`](class_diagram.md) for a full class and workflow diagram.
 
 ### Key design decisions
 

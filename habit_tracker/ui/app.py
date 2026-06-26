@@ -137,7 +137,7 @@ class HabitAppUI:
             self._init_session(user)
             self._console.print(
                 f"[green]Account created! Welcome, {user.username}![/green]\n"
-                f"[dim]30 default habits have been added to your account.[/dim]"
+                f"[dim]5 default habits have been added to your account.[/dim]"
             )
             return True
         except (UserAlreadyExistsError, ValueError) as exc:
@@ -150,9 +150,12 @@ class HabitAppUI:
         if self._reminder is None:
             return
         daily = self._reminder.get_daily_reminders()
+        missed = self._reminder.get_missed_habits()
         celebrations = self._reminder.get_streak_celebrations()
         for msg in daily:
             self._console.print(f"[yellow]⏰ {msg}[/yellow]")
+        for msg in missed:
+            self._console.print(f"[red]⚠ {msg}[/red]")
         for msg in celebrations:
             self._console.print(f"[magenta]🎉 {msg}[/magenta]")
 
@@ -164,11 +167,10 @@ class HabitAppUI:
         options = {
             "1": ("View habits", self._screen_view_habits),
             "2": ("Check off habit", self._screen_check_off),
-            "3": ("Log bad habit count", self._screen_log_count),
-            "4": ("Add habit", self._screen_add_habit),
-            "5": ("Edit habit", self._screen_edit_habit),
-            "6": ("Delete habit", self._screen_delete_habit),
-            "7": ("Analytics dashboard", self._screen_analytics),
+            "3": ("Add habit", self._screen_add_habit),
+            "4": ("Edit habit", self._screen_edit_habit),
+            "5": ("Delete habit", self._screen_delete_habit),
+            "6": ("Analytics dashboard", self._screen_analytics),
             "0": ("Logout", None),
         }
 
@@ -210,16 +212,6 @@ class HabitAppUI:
         note = Prompt.ask("Note (optional)", default="")
         manager.check_off(habit_id, note=note)
         self._console.print("[green]Habit logged![/green]")
-
-    def _screen_log_count(self) -> None:
-        manager = self._require_session()
-        assert self._dashboard is not None
-        self._dashboard.show_habits()
-        habit_id = IntPrompt.ask("Enter Habit ID")
-        count = IntPrompt.ask("How many times?", default=1)
-        note = Prompt.ask("Note (optional)", default="")
-        manager.check_off(habit_id, count=count, note=note)
-        self._console.print(f"[green]Logged {count} occurrence(s).[/green]")
 
     def _screen_add_habit(self) -> None:
         manager = self._require_session()
@@ -305,6 +297,7 @@ class HabitAppUI:
             "3": ("Good vs bad summary", self._dashboard.show_good_vs_bad_summary),
             "4": ("Struggling habits", self._dashboard.show_struggling_habits),
             "5": ("Monthly summary for a habit", self._screen_monthly),
+            "6": ("Habits by periodicity", self._screen_habits_by_periodicity),
             "0": ("Back", None),
         }
         while True:
@@ -321,8 +314,16 @@ class HabitAppUI:
 
     def _screen_monthly(self) -> None:
         assert self._dashboard is not None
+        self._dashboard.show_habits()
         habit_id = IntPrompt.ask("Enter Habit ID")
         self._dashboard.show_monthly_summary(habit_id)
+
+    def _screen_habits_by_periodicity(self) -> None:
+        assert self._dashboard is not None
+        self._console.print("[1] daily  [2] weekly")
+        choice = Prompt.ask("Periodicity", choices=["1", "2"], default="1")
+        periodicity = Periodicity.DAILY if choice == "1" else Periodicity.WEEKLY
+        self._dashboard.show_habits_by_periodicity(periodicity)
 
     # --- entry point ------------------------------------------------------
 

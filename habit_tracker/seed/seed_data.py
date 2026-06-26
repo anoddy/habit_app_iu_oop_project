@@ -18,43 +18,14 @@ logger = logging.getLogger(__name__)
 DEMO_USERNAME = "demo"
 DEMO_PASSWORD = "demo1234"
 
-# All default habits seeded for every new user.
+# The 5 predefined habits seeded for every new user.
 # (name, habit_type, periodicity, category, target_count)
 DEFAULT_HABITS: List[Tuple[str, HabitType, Periodicity, str, int]] = [
-    # Morning Routine -------------------------------------------------------
-    ("Cold Shower",                    HabitType.GOOD, Periodicity.DAILY,  "Morning Routine", 1),
-    ("Morning Sunlight",               HabitType.GOOD, Periodicity.DAILY,  "Morning Routine", 1),
-    ("Lemon & Honey Tea",              HabitType.GOOD, Periodicity.DAILY,  "Morning Routine", 1),
-    ("Salt/Creatine/Glutamine Water",  HabitType.GOOD, Periodicity.DAILY,  "Morning Routine", 1),
-    ("Morning Meditation",             HabitType.GOOD, Periodicity.DAILY,  "Morning Routine", 1),
-    ("Morning Stretches",              HabitType.GOOD, Periodicity.DAILY,  "Morning Routine", 1),
-    ("Gratitude Journal",              HabitType.GOOD, Periodicity.DAILY,  "Morning Routine", 1),
-    ("Vitamin D Supplement",           HabitType.GOOD, Periodicity.DAILY,  "Morning Routine", 1),
-    ("L-Theanine Supplement",          HabitType.GOOD, Periodicity.DAILY,  "Morning Routine", 1),
-    ("Omega 3 Supplement",             HabitType.GOOD, Periodicity.DAILY,  "Morning Routine", 1),
-    ("Intermittent Fast",              HabitType.GOOD, Periodicity.DAILY,  "Morning Routine", 1),
-    ("4 Eggs",                         HabitType.GOOD, Periodicity.DAILY,  "Morning Routine", 1),
-    ("5 Fruits",                       HabitType.GOOD, Periodicity.DAILY,  "Morning Routine", 1),
-    # Good Habits -----------------------------------------------------------
-    ("Gym",                            HabitType.GOOD, Periodicity.WEEKLY, "Good Habits",     1),
-    ("Sauna",                          HabitType.GOOD, Periodicity.WEEKLY, "Good Habits",     1),
-    ("Study Sessions",                 HabitType.GOOD, Periodicity.DAILY,  "Good Habits",     1),
-    ("Digital Detox",                  HabitType.GOOD, Periodicity.DAILY,  "Good Habits",     1),
-    ("Learn Instrument",               HabitType.GOOD, Periodicity.DAILY,  "Good Habits",     1),
-    # Bad Habits ------------------------------------------------------------
-    ("Alcohol",                        HabitType.BAD,  Periodicity.DAILY,  "Bad Habits",      1),
-    ("Weed",                           HabitType.BAD,  Periodicity.DAILY,  "Bad Habits",      1),
-    ("Smoking Cigarettes",             HabitType.BAD,  Periodicity.DAILY,  "Bad Habits",      1),
-    ("High Calorie Foods",             HabitType.BAD,  Periodicity.DAILY,  "Bad Habits",      1),
-    ("Kebab Teller",                   HabitType.BAD,  Periodicity.DAILY,  "Bad Habits",      1),
-    ("Chips",                          HabitType.BAD,  Periodicity.DAILY,  "Bad Habits",      1),
-    ("Social Media > 30 min",          HabitType.BAD,  Periodicity.DAILY,  "Bad Habits",      1),
-    # Night Routine ---------------------------------------------------------
-    ("Brush Teeth & Moisturise",       HabitType.GOOD, Periodicity.DAILY,  "Night Routine",   1),
-    ("Journal Thoughts",               HabitType.GOOD, Periodicity.DAILY,  "Night Routine",   1),
-    ("Bed Time Stretches",             HabitType.GOOD, Periodicity.DAILY,  "Night Routine",   1),
-    ("Prepare Morning Water",          HabitType.GOOD, Periodicity.DAILY,  "Night Routine",   1),
-    ("Red Light",                      HabitType.GOOD, Periodicity.DAILY,  "Night Routine",   1),
+    ("Morning Meditation", HabitType.GOOD, Periodicity.DAILY,  "Good Habits", 1),
+    ("Morning Stretches",  HabitType.GOOD, Periodicity.DAILY,  "Good Habits", 1),
+    ("Sauna",              HabitType.GOOD, Periodicity.WEEKLY, "Good Habits", 1),
+    ("Alcohol",            HabitType.BAD,  Periodicity.DAILY,  "Bad Habits",  1),
+    ("Kebab Teller",       HabitType.BAD,  Periodicity.WEEKLY, "Bad Habits",  1),
 ]
 
 
@@ -63,7 +34,7 @@ def _utc(dt: datetime) -> datetime:
 
 
 def seed_user_habits(storage: AbstractStorage, user_id: int) -> None:
-    """Create the full set of default habits for a newly registered user.
+    """Create the 5 default habits for a newly registered user.
 
     Safe to call multiple times — silently skips habits that already exist.
     Does NOT add any historical event data (that is done separately for demo).
@@ -86,6 +57,10 @@ def seed_user_habits(storage: AbstractStorage, user_id: int) -> None:
 def _add_demo_events(storage: AbstractStorage, user_id: int) -> None:
     """Add 4 weeks of realistic sample event data for the demo user.
 
+    Covers all 5 predefined habits across both periodicities and both
+    habit types, with deliberate gaps so streaks and completion rates
+    are meaningful when analysed.
+
     Args:
         storage: Concrete storage backend.
         user_id: The ID of the demo user.
@@ -97,57 +72,37 @@ def _add_demo_events(storage: AbstractStorage, user_id: int) -> None:
     now = datetime.now(timezone.utc)
     base_day = now - timedelta(days=27)  # 28 days inclusive
 
-    # Days to skip for each group (simulate realistic gaps)
-    morning_skip = {2, 9, 17, 24}
-    good_daily_skip = {4, 11, 15, 20, 25}
-    night_skip = {5, 12, 18, 22, 26}
-
-    morning_habits = [
-        "Cold Shower", "Morning Sunlight", "Lemon & Honey Tea",
-        "Salt/Creatine/Glutamine Water", "Morning Meditation", "Morning Stretches",
-        "Gratitude Journal", "Vitamin D Supplement", "L-Theanine Supplement",
-        "Omega 3 Supplement", "Intermittent Fast", "4 Eggs", "5 Fruits",
-    ]
-    good_daily_habits = ["Study Sessions", "Digital Detox", "Learn Instrument"]
-    night_habits = [
-        "Brush Teeth & Moisturise", "Journal Thoughts",
-        "Bed Time Stretches", "Prepare Morning Water", "Red Light",
-    ]
-    # Bad habits logged on specific days
-    bad_habit_schedule: Dict[str, List[int]] = {
-        "Chips":                 [1, 6, 10, 13, 20],
-        "Social Media > 30 min": [0, 3, 7, 12, 16, 19, 23, 27],
-        "High Calorie Foods":    [5, 14, 21],
+    # Daily good habits: logged most days, with a few realistic misses.
+    daily_good_skip = {
+        "Morning Meditation": {3, 11, 20},
+        "Morning Stretches":  {5, 6, 14, 22, 25},
     }
-    # Weekly habits: completed once per week for 4 weeks
-    weekly_habits = ["Gym", "Sauna"]
-    weekly_offsets = [2, 9, 16, 23]  # day-of-28-day window to log each week
+    # Daily bad habit: occurred on a handful of scattered days.
+    alcohol_days = {2, 9, 10, 16, 23, 24}
+    # Weekly good habit: completed each of the 4 weeks.
+    sauna_offsets = [2, 9, 16, 23]
+    # Weekly bad habit: occurred in 2 of the 4 weeks.
+    kebab_offsets = [4, 18]
 
     for day_offset in range(28):
         logged_at = _utc(base_day + timedelta(days=day_offset))
 
-        for name in morning_habits:
-            if day_offset not in morning_skip and name in by_name:
+        for name, skip in daily_good_skip.items():
+            if day_offset not in skip and name in by_name:
                 manager.check_off(by_name[name].habit_id or 0, logged_at=logged_at)
 
-        for name in good_daily_habits:
-            if day_offset not in good_daily_skip and name in by_name:
-                manager.check_off(by_name[name].habit_id or 0, logged_at=logged_at)
+        if day_offset in alcohol_days and "Alcohol" in by_name:
+            manager.check_off(by_name["Alcohol"].habit_id or 0, count=1, logged_at=logged_at)
 
-        for name in night_habits:
-            if day_offset not in night_skip and name in by_name:
-                manager.check_off(by_name[name].habit_id or 0, logged_at=logged_at)
-
-        for name, offsets in bad_habit_schedule.items():
-            if day_offset in offsets and name in by_name:
-                manager.check_off(by_name[name].habit_id or 0, count=1, logged_at=logged_at)
-
-    for name in weekly_habits:
-        if name not in by_name:
-            continue
-        for offset in weekly_offsets:
+    if "Sauna" in by_name:
+        for offset in sauna_offsets:
             logged_at = _utc(base_day + timedelta(days=offset))
-            manager.check_off(by_name[name].habit_id or 0, logged_at=logged_at)
+            manager.check_off(by_name["Sauna"].habit_id or 0, logged_at=logged_at)
+
+    if "Kebab Teller" in by_name:
+        for offset in kebab_offsets:
+            logged_at = _utc(base_day + timedelta(days=offset))
+            manager.check_off(by_name["Kebab Teller"].habit_id or 0, count=1, logged_at=logged_at)
 
     logger.info("Added 4-week demo event data for user id=%s", user_id)
 
